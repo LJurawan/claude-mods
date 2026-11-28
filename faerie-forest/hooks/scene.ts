@@ -354,11 +354,13 @@ ${forest()}
 <path class="hill-near" d="M0 900C300 870 600 890 900 900C1200 910 1400 885 1600 895L1600 1000L0 1000Z"/>`
 
 // A knoll under each column, so its ground meets its feet on any screen.
-const KNOLL = `<path class="hill-near" d="M0 902C200 872 520 872 720 902L720 1000L0 1000Z"/>`
+// Each knoll slopes down on the side facing the middle, so it blends into the hills.
+const KNOLL_LEFT = `<path class="hill-near" d="M0 1000V900C200 874 420 872 540 886C620 896 680 940 720 1000Z"/>`
+const KNOLL_RIGHT = `<path class="hill-near" d="M0 1000C40 940 100 896 180 886C300 872 520 874 720 900V1000Z"/>`
 
 // Columns pinned to each side, so the dragon and village stay clear of the middle.
-const RIGHT = (inner: string) => `<svg width="100%" height="100%" viewBox="0 0 720 1000" preserveAspectRatio="xMaxYMax meet">${KNOLL}${inner}</svg>`
-const LEFT = (inner: string) => `<svg width="100%" height="100%" viewBox="0 0 720 1000" preserveAspectRatio="xMinYMax meet">${KNOLL}${inner}</svg>`
+const RIGHT = (inner: string) => `<svg width="100%" height="100%" viewBox="0 0 720 1000" preserveAspectRatio="xMaxYMax meet">${KNOLL_RIGHT}${inner}</svg>`
+const LEFT = (inner: string) => `<svg width="100%" height="100%" viewBox="0 0 720 1000" preserveAspectRatio="xMinYMax meet">${KNOLL_LEFT}${inner}</svg>`
 
 function placed(x: number, y: number, scale: number, inner: string, cls = 'bob'): string {
   return `<g transform="translate(${x} ${y}) scale(${scale})"><g class="${cls}">${inner}</g></g>`
