@@ -1,0 +1,5 @@
+{
+  "name": "my-mods",
+  "owner": { "name": "LJurawan" },
+  "plugins": [{ "name": "faerie-forest", "source": "./faerie-forest", "description": "A forest and blue-sky look whose faerie dragon backdrop grows with your 5-hour usage" }]
+}

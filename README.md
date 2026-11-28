@@ -1,0 +1,40 @@
+# claude-mods
+
+Mods for Claude Code's desktop and mobile apps.
+
+## faerie-forest
+
+A forest and blue-sky theme with an animated backdrop that follows your plan's 5-hour usage window. A faerie dragon hatches from an egg at the start of the window and grows bigger and more fabulous as usage climbs, playing with forest friends along the way: a bunny, a bird, a hedgehog and a fox. At 100% it breathes fire on the log-cabin village and flies away. When the window resets, it starts over as an egg.
+
+| Usage | Stage |
+| --- | --- |
+| 0–4% | An egg wobbles and little eyes peek out |
+| 5–24% | A hatchling beside its shell, with a bunny and a bird |
+| 25–49% | A young dragon hovering, and a hedgehog joins |
+| 50–74% | Glowing, shimmering wings, and a fox joins |
+| 75–99% | Crowned, with huge rainbow wings and a cloud of sparkles |
+| 100% | Fire on the village, then it flies off |
+
+In dark mode it's a moonlit forest under a starry sky. The theme only draws in the Claude desktop and mobile apps, not in a terminal. The usage stages need a Claude subscription plan, and without one the dragon stays an egg.
+
+## Install
+
+At the prompt of a Claude Code terminal session:
+
+```
+/plugin install faerie-forest --marketplace LJurawan/claude-mods
+```
+
+Answer `y` to add the marketplace, then pick a scope.
+
+From a shell:
+
+```
+claude plugin install faerie-forest --marketplace LJurawan/claude-mods
+```
+
+In the desktop app, where `/plugin` doesn't run: click **+** next to the prompt box, then **Plugins**, then **Add marketplace** with `LJurawan/claude-mods`, then **Add plugin**.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
