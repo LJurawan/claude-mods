@@ -10,7 +10,7 @@ Mods for Claude Code's desktop and mobile apps.
 | --- | --- |
 | ![A tiny hatchling beside its broken eggshell, with a bunny and a bird](docs/hatchling.png) | ![The glowing dragon over a moonlit forest](docs/dragon-dark.png) |
 
-A forest and blue-sky theme with an animated backdrop that follows your plan's 5-hour usage window. A faerie dragon hatches from an egg at the start of the window and grows bigger and more fabulous as usage climbs, playing with forest friends along the way: a bunny, a bird, a hedgehog and a fox. At 100% it breathes fire on the log-cabin village and flies away. When the window resets, it starts over as an egg.
+A forest and blue-sky theme with an animated backdrop that follows your plan's 5-hour usage window. A faerie dragon hatches from an egg at the start of the window and grows bigger and more fabulous as usage climbs, playing with forest friends along the way: a bunny, a bird, a hedgehog and a fox. At 99% it breathes fire on the log-cabin village and flies away. When the window resets, it starts over as an egg.
 
 | Usage | Stage |
 | --- | --- |
@@ -18,8 +18,8 @@ A forest and blue-sky theme with an animated backdrop that follows your plan's 5
 | 5–24% | A hatchling beside its shell, with a bunny and a bird |
 | 25–49% | A young dragon hovering, and a hedgehog joins |
 | 50–74% | Glowing, shimmering wings, and a fox joins |
-| 75–99% | Crowned, with huge rainbow wings and a cloud of sparkles |
-| 100% | Fire on the village, then it flies off |
+| 75–98% | Crowned, with huge rainbow wings and a cloud of sparkles |
+| 99–100% | Fire on the village, then it flies off |
 
 In dark mode it's a moonlit forest under a starry sky. The theme only draws in the Claude desktop and mobile apps, not in a terminal. The usage stages need a Claude subscription plan, and without one the dragon stays an egg.
 

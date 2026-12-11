@@ -4,8 +4,8 @@
 // 1  hatchling (5-24%)     tiny dragon beside its shell, a bunny and a bird
 // 2  young (25-49%)        hovering, bigger wings, a hedgehog joins
 // 3  grand (50-74%)        glowing wings, sparkles, a fox joins
-// 4  fabulous (75-99%)     huge wings, a crown, a cloud of sparkles
-// 5  rampage (100%)        breathes fire on the village, then flies away
+// 4  fabulous (75-98%)     huge wings, a crown, a cloud of sparkles
+// 5  rampage (99%+)        breathes fire on the village, then flies away
 
 export type Stage = 0 | 1 | 2 | 3 | 4 | 5
 
@@ -14,7 +14,7 @@ export const STAGE_NAMES = ['egg', 'hatchling', 'young', 'grand', 'fabulous', 'r
 export function stageFor(percentUsed: number | undefined): Stage {
   const p = percentUsed ?? 0
 
-  if (p >= 100) return 5
+  if (p >= 99) return 5
   if (p >= 75) return 4
   if (p >= 50) return 3
   if (p >= 25) return 2
