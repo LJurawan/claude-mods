@@ -21,6 +21,16 @@ A forest and blue-sky theme with an animated backdrop that follows your plan's 5
 | 75–98% | Crowned, with huge rainbow wings and a cloud of sparkles |
 | 99–100% | Fire on the village, then it flies off |
 
+The season follows your **weekly** usage window, getting colder as you near the limit:
+
+| Weekly usage | Season |
+| --- | --- |
+| 0–50% | A sunny summer day |
+| 51–74% | Autumn: orange and red trees, golden hills, leaves drifting down |
+| 75–87% | Winter: snowy hills, snow-capped pines and roofs, gentle snowfall |
+| 88–94% | A snow flurry, thicker and blown sideways |
+| 95–100% | A blizzard: dense wind-driven snow under a grey sky |
+
 In dark mode it's a moonlit forest under a starry sky. The theme only draws in the Claude desktop and mobile apps, not in a terminal. The usage stages need a Claude subscription plan, and without one the dragon stays an egg.
 
 ## Install

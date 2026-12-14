@@ -22,6 +22,28 @@ export function stageFor(percentUsed: number | undefined): Stage {
   return 0
 }
 
+// The season follows the weekly (7-day) usage window and gets colder near the limit.
+//
+// 0  summer (0-50%)        sunny green forest
+// 1  autumn (over 50%)     orange and red trees, golden hills, leaves drifting down
+// 2  snow (75-87%)         white hills, snow-capped pines and roofs, gentle snowfall
+// 3  flurry (88-94%)       thicker, faster snow blown sideways
+// 4  blizzard (95%+)       dense wind-driven snow and a white haze
+
+export type Season = 0 | 1 | 2 | 3 | 4
+
+export const SEASON_NAMES = ['summer', 'autumn', 'snow', 'flurry', 'blizzard'] as const
+
+export function seasonFor(percentUsed: number | undefined): Season {
+  const p = percentUsed ?? 0
+
+  if (p >= 95) return 4
+  if (p >= 88) return 3
+  if (p >= 75) return 2
+  if (p > 50) return 1
+  return 0
+}
+
 // A small seeded random, so each stage draws the same every time.
 function rand(seed: number): () => number {
   let s = seed
@@ -188,6 +210,11 @@ function village(burning: boolean): string {
     out += `<path d="M${hs.x - 10} ${top + 2}L${hs.x + hs.w / 2} ${peak}L${hs.x + hs.w + 10} ${top + 2}Z" fill="${roof}"/>`
     out += `<path d="M${hs.x - 2} ${top - 6}L${hs.x + hs.w + 2} ${top - 6}M${hs.x + 8} ${top - 16}L${hs.x + hs.w - 8} ${top - 16}M${hs.x + hs.w / 2 - 12} ${top - 26}L${hs.x + hs.w / 2 + 12} ${top - 26}" stroke="${shingle}" stroke-width="2"/>`
 
+    // Snow along the roof, shown only in winter (fire melts it).
+    if (!burning) {
+      out += `<path class="roofsnow" d="M${hs.x - 12} ${top + 1}L${hs.x + hs.w / 2} ${peak - 3}L${hs.x + hs.w + 12} ${top + 1}" fill="none" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>`
+    }
+
     // Plank door and a cross-framed window.
     out += `<rect x="${hs.x + hs.w / 2 - 8}" y="${base - 22}" width="16" height="22" rx="2" fill="#4e3020"/><path d="M${hs.x + hs.w / 2} ${base - 22}V${base}" stroke="#3a2216" stroke-width="1.2"/>`
     out += `<rect x="${hs.x + 7}" y="${top + 12}" width="13" height="13" fill="${glass}" stroke="#4e3020" stroke-width="2"/><path d="M${hs.x + 13.5} ${top + 12}V${top + 25}M${hs.x + 7} ${top + 18.5}H${hs.x + 20}" stroke="#4e3020" stroke-width="1.5"/>`
@@ -308,15 +335,101 @@ const STYLE = `<style>
 @keyframes ember { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 0.9; } 100% { opacity: 0; transform: translate(18px, -160px); } }
 @keyframes breath { 0%, 45% { opacity: 1; } 55%, 100% { opacity: 0; } }
 @keyframes flyaway { 0%, 52% { transform: translate(0, 0) scale(1); } 100% { transform: translate(1100px, -1100px) scale(0.4); } }
+.snowcap, .roofsnow, .haze { display: none; }
+.flake { fill: #ffffff; animation: fall linear infinite; }
+.leaf { transform-box: fill-box; transform-origin: center; animation: leaffall linear infinite; }
+@keyframes fall { from { transform: translate(0, var(--a)); } to { transform: translate(var(--dx), var(--b)); } }
+@keyframes leaffall { from { transform: translate(0, var(--a)) rotate(0deg); } 50% { transform: translate(var(--dx), calc((var(--a) + var(--b)) / 2)) rotate(200deg); } to { transform: translate(0, var(--b)) rotate(400deg); } }
 </style>`
 
-// A pine, or a round leafy tree, standing on 0,0.
-function pine(x: number, y: number, s: number, cls: string): string {
-  return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s.toFixed(2)})"><rect class="trunk" x="-3" y="-8" width="6" height="10"/><path class="${cls}" d="M0 -78L18 -46L9 -46L26 -18L12 -18L30 -6L-30 -6L-12 -18L-26 -18L-9 -46L-18 -46Z"/></g>`
+// Colors for each season, laid over the summer ones above (later rules win).
+const WINTER = `.sun { fill: #fdfbf0; } .glow { stop-color: #ffffff; }
+.cloud { fill: #f4f7fa; opacity: 0.95; }
+.hill-far { fill: #e3ebf1; } .hill-mid { fill: #d3dfe8; } .hill-near { fill: #f2f6f9; }
+.pine-a { fill: #2e5a48; } .pine-b { fill: #36654f; } .leafy, .leafy.alt { fill: #dde6ec; } .leafy-hi { fill: #ffffff; } .trunk { fill: #5d4636; }
+.snowcap { display: inline; fill: #ffffff; } .roofsnow { display: inline; stroke: #ffffff; }
+@media (prefers-color-scheme: dark) {
+.sky0 { stop-color: #0e1726; } .sky1 { stop-color: #1b2a40; } .sky2 { stop-color: #2b3d57; } .sky3 { stop-color: #42566f; }
+.cloud { fill: #4a5b70; opacity: 0.7; }
+.hill-far { fill: #5d6d7e; } .hill-mid { fill: #4f5f70; } .hill-near { fill: #6c7c8c; }
+.pine-a { fill: #16302a; } .pine-b { fill: #1b3a31; } .leafy, .leafy.alt { fill: #8696a6; } .leafy-hi { fill: #a9b7c4; } .trunk { fill: #2b2018; }
+.snowcap { fill: #c8d4de; } .roofsnow { stroke: #c8d4de; } .flake { fill: #dfe8f0; }
+}`
+
+const SEASON_STYLE: Record<Season, string> = {
+  0: '',
+  1: `.sky0 { stop-color: #6aaee0; } .sky1 { stop-color: #9ccbea; } .sky2 { stop-color: #cfe5ef; } .sky3 { stop-color: #f1ead8; }
+.sun { fill: #ffe08a; } .glow { stop-color: #ffe3a8; }
+.hill-far { fill: #c9b46a; } .hill-mid { fill: #b0913f; } .hill-near { fill: #8f7432; }
+.pine-a { fill: #3f6b3a; } .pine-b { fill: #4d7a42; } .leafy { fill: #e08a2c; } .leafy.alt { fill: #c9472f; } .leafy-hi { fill: #f2b84b; }
+@media (prefers-color-scheme: dark) {
+.hill-far { fill: #3a3320; } .hill-mid { fill: #30291a; } .hill-near { fill: #241e12; }
+.pine-a { fill: #1a2d1c; } .pine-b { fill: #20341f; } .leafy { fill: #6e3d16; } .leafy.alt { fill: #5e2418; } .leafy-hi { fill: #8a5620; }
+}`,
+  2: `.sky0 { stop-color: #8fb6d6; } .sky1 { stop-color: #b5cfe2; } .sky2 { stop-color: #d6e4ee; } .sky3 { stop-color: #eef4f8; }
+${WINTER}`,
+  3: `.sky0 { stop-color: #9fb3c4; } .sky1 { stop-color: #bccbd7; } .sky2 { stop-color: #d6e0e8; } .sky3 { stop-color: #eaeff3; }
+${WINTER}
+.haze { display: inline; fill: #ffffff; opacity: 0.14; }
+@media (prefers-color-scheme: dark) { .haze { fill: #9aa8b6; opacity: 0.1; } }`,
+  4: `.sky0 { stop-color: #aeb8c1; } .sky1 { stop-color: #c4ccd3; } .sky2 { stop-color: #d9dee3; } .sky3 { stop-color: #e9ecef; }
+.sun { opacity: 0.35; } .halo { opacity: 0; }
+${WINTER}
+.haze { display: inline; fill: #ffffff; opacity: 0.32; }
+@media (prefers-color-scheme: dark) { .sky0 { stop-color: #1a2230; } .sky1 { stop-color: #263142; } .sky2 { stop-color: #344256; } .sky3 { stop-color: #47566b; } .haze { fill: #9aa8b6; opacity: 0.2; } }`,
 }
 
-function leafy(x: number, y: number, s: number): string {
-  return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s.toFixed(2)})"><rect class="trunk" x="-4" y="-22" width="8" height="24"/><circle class="leafy" cx="0" cy="-40" r="24"/><circle class="leafy" cx="-16" cy="-28" r="16"/><circle class="leafy" cx="16" cy="-28" r="16"/><circle class="leafy-hi" cx="-6" cy="-48" r="10"/></g>`
+// Falling snow or leaves across the whole screen, in front of everything.
+// Each flake rests at a scattered spot (so a still scene still shows snow), and
+// its animation carries it from above the screen to below it, past that spot.
+const LEAF_COLORS = ['#e08a2c', '#c9472f', '#f2b84b', '#d9662a']
+
+function weather(season: Season): string {
+  if (season === 0) return ''
+
+  const r = rand(300 + season)
+  let out = ''
+
+  if (season === 1) {
+    for (let i = 0; i < 16; i++) {
+      const x = r() * 1600
+      const y = r() * 900
+      const dur = 14 + r() * 10
+      const color = LEAF_COLORS[i % LEAF_COLORS.length]!
+      out += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><path class="leaf" style="--a:${(-y - 30).toFixed(0)}px;--b:${(1030 - y).toFixed(0)}px;--dx:${(40 + r() * 60).toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(r() * dur).toFixed(1)}s" d="M0 -7C6 -4 6 4 0 7C-6 4 -6 -4 0 -7Z" fill="${color}"/></g>`
+    }
+  } else {
+    // snow, flurry, blizzard: more flakes, faster, blown further sideways.
+    const count = [0, 0, 50, 110, 190][season]!
+    const [minDur, maxDur] = ([[0, 0], [0, 0], [11, 18], [7, 11], [3.5, 6]] as const)[season]!
+    const [minDx, maxDx] = ([[0, 0], [0, 0], [-30, 40], [60, 160], [320, 520]] as const)[season]!
+    const maxR = season === 4 ? 3.4 : 3
+
+    for (let i = 0; i < count; i++) {
+      const x = r() * 1700 - (season === 4 ? 300 : 50)
+      const y = r() * 1000
+      const dur = minDur + r() * (maxDur - minDur)
+      const rad = 1.2 + r() * (maxR - 1.2)
+      out += `<circle class="flake" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${rad.toFixed(1)}" opacity="${(0.6 + r() * 0.35).toFixed(2)}" style="--a:${(-y - 20).toFixed(0)}px;--b:${(1020 - y).toFixed(0)}px;--dx:${(minDx + r() * (maxDx - minDx)).toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(r() * dur).toFixed(1)}s"/>`
+    }
+  }
+
+  return `<svg width="100%" height="100%" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${out}</svg>`
+}
+
+// A pine, or a round leafy tree, standing on 0,0.
+// Snow on the tip and the ledges of a pine, shown only in winter.
+const PINE_SNOW = 'M0 -78L13 -55L6 -58L0 -53L-6 -58L-13 -55ZM-18 -46L-9 -46L-12 -42ZM18 -46L9 -46L12 -42ZM-26 -18L-12 -18L-17 -14ZM26 -18L12 -18L17 -14Z'
+
+function pine(x: number, y: number, s: number, cls: string): string {
+  return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s.toFixed(2)})"><rect class="trunk" x="-3" y="-8" width="6" height="10"/><path class="${cls}" d="M0 -78L18 -46L9 -46L26 -18L12 -18L30 -6L-30 -6L-12 -18L-26 -18L-9 -46L-18 -46Z"/><path class="snowcap" d="${PINE_SNOW}"/></g>`
+}
+
+// `alt` trees turn red in autumn while the rest turn orange.
+function leafy(x: number, y: number, s: number, alt = false): string {
+  const c = alt ? 'leafy alt' : 'leafy'
+
+  return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s.toFixed(2)})"><rect class="trunk" x="-4" y="-22" width="8" height="24"/><circle class="${c}" cx="0" cy="-40" r="24"/><circle class="${c}" cx="-16" cy="-28" r="16"/><circle class="${c}" cx="16" cy="-28" r="16"/><circle class="leafy-hi" cx="-6" cy="-48" r="10"/></g>`
 }
 
 // Two rows of forest: a dense treeline on the far hill, a looser row in front.
@@ -327,12 +440,12 @@ function forest(): string {
 
   for (let x = -10; x < 1620; x += 26 + r() * 22) {
     const y = 770 + r() * 26
-    back += r() < 0.7 ? pine(x, y, 0.7 + r() * 0.45, r() < 0.5 ? 'pine-a' : 'pine-b') : leafy(x, y, 0.7 + r() * 0.3)
+    back += r() < 0.7 ? pine(x, y, 0.7 + r() * 0.45, r() < 0.5 ? 'pine-a' : 'pine-b') : leafy(x, y, 0.7 + r() * 0.3, r() < 0.4)
   }
 
   for (let x = 20; x < 1600; x += 70 + r() * 90) {
     const y = 858 + r() * 22
-    front += r() < 0.55 ? pine(x, y, 1.0 + r() * 0.5, 'pine-a') : leafy(x, y, 1.0 + r() * 0.4)
+    front += r() < 0.55 ? pine(x, y, 1.0 + r() * 0.5, 'pine-a') : leafy(x, y, 1.0 + r() * 0.4, r() < 0.4)
   }
 
   return `${back}<path class="hill-mid" d="M0 830C260 780 500 820 760 840C1000 858 1240 800 1600 830L1600 1000L0 1000Z"/>${front}`
@@ -346,7 +459,7 @@ function cloud(x: number, y: number, s: number): string {
 // Sky, stars, sun (a moon by night), clouds, hills and forest, shared by every stage.
 const LANDSCAPE = `<rect width="1600" height="1000" fill="url(#sky)"/>
 <g><circle class="star" cx="140" cy="90" r="2"/><circle class="star" style="animation-delay:2.3s" cx="380" cy="160" r="1.6"/><circle class="star" style="animation-delay:4.1s" cx="620" cy="70" r="1.8"/><circle class="star" style="animation-delay:5.6s" cx="900" cy="130" r="1.5"/><circle class="star" cx="1180" cy="60" r="2"/><circle class="star" style="animation-delay:2.3s" cx="1420" cy="150" r="1.7"/><circle class="star" style="animation-delay:4.1s" cx="760" cy="260" r="1.4"/><circle class="star" style="animation-delay:5.6s" cx="1040" cy="240" r="1.4"/></g>
-<circle cx="250" cy="170" r="200" fill="url(#halo)"/><circle class="sun" cx="250" cy="170" r="64"/>
+<circle class="halo" cx="250" cy="170" r="200" fill="url(#halo)"/><circle class="sun" cx="250" cy="170" r="64"/>
 <g class="drift-a">${cloud(520, 200, 1.1)}${cloud(1180, 140, 0.9)}</g>
 <g class="drift-b">${cloud(860, 330, 0.75)}${cloud(1380, 400, 0.6)}${cloud(120, 420, 0.6)}</g>
 <path class="hill-far" d="M0 770C220 720 420 740 640 760C880 780 1100 720 1320 740C1460 752 1540 770 1600 762L1600 1000L0 1000Z"/>
@@ -366,7 +479,7 @@ function placed(x: number, y: number, scale: number, inner: string, cls = 'bob')
   return `<g transform="translate(${x} ${y}) scale(${scale})"><g class="${cls}">${inner}</g></g>`
 }
 
-export function sceneFor(stage: Stage): string {
+export function sceneFor(stage: Stage, season: Season = 0): string {
   let right = ''
   let left = village(stage === 5)
 
@@ -410,7 +523,21 @@ export function sceneFor(stage: Stage): string {
 
   // The root takes the screen's own size: the landscape fills it (slice), and
   // each column is pinned to its edge (meet), so neither is cropped away.
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${STYLE}${DEFS}<svg width="100%" height="100%" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${LANDSCAPE}</svg>${LEFT(left)}${RIGHT(right)}</svg>`
+  const style = SEASON_STYLE[season] ? `${STYLE}<style>${SEASON_STYLE[season]}</style>` : STYLE
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${style}${DEFS}<svg width="100%" height="100%" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${LANDSCAPE}<rect class="haze" width="1600" height="1000"/></svg>${LEFT(left)}${RIGHT(right)}${weather(season)}</svg>`
+}
+
+const SEASON_ALT: Record<Season, string> = {
+  0: 'on a sunny summer day',
+  1: 'in autumn, with orange and red trees and leaves drifting down',
+  2: 'in winter, with snow-covered hills and gentle snowfall',
+  3: 'in winter, during a snow flurry',
+  4: 'in winter, during a blizzard',
+}
+
+export function altFor(stage: Stage, season: Season): string {
+  return `${ALT[stage]}, ${SEASON_ALT[season]}`
 }
 
 export const ALT: Record<Stage, string> = {

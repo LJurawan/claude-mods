@@ -1,7 +1,7 @@
 import type { Register, SessionRateLimit, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
-import { ALT, sceneFor, type Stage, stageFor } from './scene'
+import { altFor, sceneFor, type Season, seasonFor, type Stage, stageFor } from './scene'
 
 // Fresh leaf-green by day under a blue sky, deep pine forest by night.
 const { theme, problems } = makeColors({
@@ -34,36 +34,51 @@ const { theme, problems } = makeColors({
   },
 })
 
-// The scene's name carries the stage, so the Backdrop hook knows what to draw.
-function lookFor(stage: Stage): ThemeSetArgs {
+// The scene name carries the stage (5-hour window) and the season (weekly
+// window), so the Backdrop hook knows what to draw.
+type View = { stage: Stage; season: Season }
+
+function sceneName(v: View): string {
+  return `dragon-${v.stage}-${v.season}`
+}
+
+function lookFor(v: View): ThemeSetArgs {
   return {
     colors: theme,
-    backdrop: { scene: `dragon-${stage}`, glass: { blur: 18, opacity: 0.62 } },
+    backdrop: { scene: sceneName(v), glass: { blur: 18, opacity: 0.62 } },
   }
 }
 
-function fiveHourPercent(limits: readonly SessionRateLimit[]): number | undefined {
-  return limits.find(l => l.kind === 'five_hour')?.percentUsed
+function percentOf(limits: readonly SessionRateLimit[], kind: string): number | undefined {
+  return limits.find(l => l.kind === kind)?.percentUsed
 }
 
-// Drawn once per stage and kept, since each scene never changes.
-const drawn = new Map<Stage, string>()
+function viewFor(limits: readonly SessionRateLimit[]): View {
+  return {
+    stage: stageFor(percentOf(limits, "five_hour")),
+    season: seasonFor(percentOf(limits, "seven_day")),
+  }
+}
 
-function sceneSource(stage: Stage): string {
-  let source = drawn.get(stage)
+// Drawn once per scene and kept, since each scene never changes.
+const drawn = new Map<string, string>()
+
+function sceneSource(v: View): string {
+  const key = sceneName(v)
+  let source = drawn.get(key)
 
   if (source === undefined) {
-    source = sceneFor(stage)
-    drawn.set(stage, source)
+    source = sceneFor(v.stage, v.season)
+    drawn.set(key, source)
   }
 
   return source
 }
 
 export const register: Register = on => {
-  let current: Stage | undefined
+  let current: string | undefined
 
-  on('session.start', async ($, e, next) => {
+  on("session.start", async ($, e, next) => {
     const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
 
     if (unpainted !== undefined) {
@@ -71,8 +86,9 @@ export const register: Register = on => {
     }
 
     const usage = await $.session.usage()
-    current = stageFor(fiveHourPercent(usage.rateLimits))
-    const set = await $.theme.set(lookFor(current))
+    const view = viewFor(usage.rateLimits)
+    current = sceneName(view)
+    const set = await $.theme.set(lookFor(view))
 
     if (!set.isDrawn) {
       $.ui.status(set.reason)
@@ -81,15 +97,15 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Usage moved a whole point: move the dragon on when it crosses a stage.
-  on('session.measure', async ($, e, next) => {
-    if (e.changed.includes('rateLimits')) {
-      const stage = stageFor(fiveHourPercent(e.rateLimits))
+  // Usage moved a whole point: redraw when the stage or the season changes.
+  on("session.measure", async ($, e, next) => {
+    if (e.changed.includes("rateLimits")) {
+      const view = viewFor(e.rateLimits)
 
-      if (stage !== current) {
-        current = stage
+      if (sceneName(view) !== current) {
+        current = sceneName(view)
         try {
-          await $.theme.set(lookFor(stage))
+          await $.theme.set(lookFor(view))
         } catch (error) {
           $.ui.log(String(error))
         }
@@ -99,20 +115,20 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
-    if (e.surface !== 'desktop' && e.surface !== 'mobile') {
+  on("ui.render", { component: "Backdrop" }, ($, e, next) => {
+    if (e.surface !== "desktop" && e.surface !== "mobile") {
       return next(e)
     }
 
-    const match = /^dragon-([0-5])$/.exec(e.props.scene)
+    const match = /^dragon-([0-5])(?:-([0-4]))?$/.exec(e.props.scene)
 
     if (match === null) {
       return next(e)
     }
 
-    const stage = Number(match[1]) as Stage
+    const view: View = { stage: Number(match[1]) as Stage, season: Number(match[2] ?? 0) as Season }
     const { Svg } = $.ui.resolve(e)
 
-    return <Svg source={sceneSource(stage)} alt={ALT[stage]} isInteractive={false} />
+    return <Svg source={sceneSource(view)} alt={altFor(view.stage, view.season)} isInteractive={false} />
   })
 }
